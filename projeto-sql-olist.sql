@@ -1,4 +1,5 @@
 
+
 -- 1. Status por estado
 SELECT
     order_status,
@@ -421,6 +422,85 @@ group by
 	order_id, payment_type
 having 
 	count(payment_type) > 1) as same_payment
-
 	
+--33. Quantos pedidos usaram mais de uma forma de 
+--pagamento diferente? O resultado deve sair como 
+--um número só.
+select 
+	count(*)
+from
+(
+select 
+	order_id
+from 
+	ecommerce.order_payments
+group by 
+	order_id
+having 
+	count(distinct payment_type) > 1
+) as diferent_payment
+
+--34. Quantos dias, em média, um pedido entregue leva
+--desde a compra até chegar ao cliente?
+select 
+	avg(order_delivered_customer_date - order_purchase_timestamp) as tempo_medio_dias 
+from 
+	ecommerce.orders
+where 
+	order_status = 'delivered'
+
+--35.Quantos pedidos entregues chegaram depois da 
+--data prevista de entrega?
+select 
+	count(distinct order_id)
+from 
+	ecommerce.orders
+where 
+	order_status = 'delivered' and order_estimated_delivery_date < order_delivered_customer_date
+
+--36. Em uma única consulta, mostre quantos pedidos 
+--entregues chegaram no prazo e quantos chegaram 
+--atrasados.
+select
+	count(*) as qtd_pedido,
+	case
+		when order_delivered_customer_date is null then 'sem data'
+		when order_estimated_delivery_date < order_delivered_customer_date then 'atrasados'
+		else 'no prazo'
+	end as status_pedido
+from ecommerce.orders
+where
+	order_status = 'delivered'
+group by
+	status_pedido;
+--Resultado: no prazo 88.644 | atrasados 7.826 | sem data 8 (total 96.478).
+
+--37. Qual a nota media da avaliacao dos pedidos no prazo e dos atrasados?
+select
+	avg(r.review_score) as media_avaliacoes,
+	case
+		when order_delivered_customer_date is null then 'sem data'
+		when order_estimated_delivery_date < order_delivered_customer_date then 'atrasados'
+		else 'no prazo'
+	end as status_pedido
+from
+	ecommerce.order_reviews r
+inner join
+	ecommerce.orders o
+on
+	o.order_id = r.order_id
+where
+	order_status = 'delivered'
+group by
+	status_pedido;
+--Resultado: no prazo 4,29 | atrasados 2,57 | sem data 4,50.
+
+
+
+
+
+
+
+
+
 
