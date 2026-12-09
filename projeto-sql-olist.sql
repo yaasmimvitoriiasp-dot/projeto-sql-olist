@@ -495,6 +495,60 @@ group by
 	status_pedido;
 --Resultado: no prazo 4,29 | atrasados 2,57 | sem data 4,50.
 
+--38. Quantos pedidos têm mais de uma avaliação na 
+--order_reviews?
+select 
+	count(*)
+from 
+	(
+select 
+	count(review_id) as qtd_avaliacoes
+from 
+	ecommerce.order_reviews
+group by 
+	order_id
+having 
+	count(review_id) > 1
+	) as qtd_avaliacoes
+
+--40. a nota média dos pedidos no prazo e dos 
+--atrasados muda se cada pedido contar uma vez só?
+SELECT
+	status_pedido,
+	AVG(media_avaliacoes) AS media_por_pedido
+FROM (
+	SELECT
+		o.order_id,
+		AVG(r.review_score) AS media_avaliacoes,
+		CASE
+			WHEN order_delivered_customer_date IS NULL THEN 'sem data'
+			WHEN order_estimated_delivery_date < order_delivered_customer_date THEN 'atrasados'
+			ELSE 'no prazo'
+		END AS status_pedido
+	FROM
+		ecommerce.order_reviews r
+	INNER JOIN
+		ecommerce.orders o
+	ON
+		o.order_id = r.order_id
+	WHERE
+		order_status = 'delivered'
+	GROUP BY
+		o.order_id
+) AS media
+GROUP BY
+	status_pedido;
+--41. Entendendo pedidos com mais de uma avaliação
+SELECT
+*
+FROM
+	ecommerce.order_reviews
+WHERE
+	order_id = '0035246a40f520710769010f752e7507'
+ORDER BY
+	review_creation_date;
+
+
 
 
 
